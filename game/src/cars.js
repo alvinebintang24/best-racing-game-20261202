@@ -70,9 +70,22 @@ export function stepPlayer(state, car, input, dt) {
       -Math.cos(car.angle) * 40 + (Math.random() - 0.5) * 90,
       -Math.sin(car.angle) * 40 + (Math.random() - 0.5) * 90);
   }
-  if (car.boosting && Math.random() < 0.5) {
-    addSpray(state, car.x - Math.cos(car.angle) * 16, car.y - Math.sin(car.angle) * 16,
-      -Math.cos(car.angle) * 160, -Math.sin(car.angle) * 160);
+  if (car.boosting) {
+    // Exhaust spray streaming backwards off the car.
+    if (Math.random() < 0.5) {
+      addSpray(state, car.x - Math.cos(car.angle) * 16, car.y - Math.sin(car.angle) * 16,
+        -Math.cos(car.angle) * 160, -Math.sin(car.angle) * 160);
+    }
+    // Radial storm spray: rain thrown outward in every direction from
+    // the car while it boosts — the signature burst around the car.
+    for (let k = 0; k < 3; k++) {
+      const a = Math.random() * Math.PI * 2;
+      const speed = 150 + Math.random() * 170;
+      addSpray(state,
+        car.x + Math.cos(a) * 18, car.y + Math.sin(a) * 18,
+        Math.cos(a) * speed, Math.sin(a) * speed,
+        'rgba(103, 232, 249, 0.9)');
+    }
   }
 
   car.s = near.s;

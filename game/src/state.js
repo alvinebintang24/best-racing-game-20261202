@@ -98,8 +98,8 @@ export function addFloater(state, x, y, text, colour) {
   if (state.floaters.length > 24) state.floaters.shift();
 }
 
-export function addSpray(state, x, y, vx, vy) {
-  state.spray.push({ x, y, vx, vy, life: 0.6, size: 2 + Math.random() * 3 });
+export function addSpray(state, x, y, vx, vy, colour) {
+  state.spray.push({ x, y, vx, vy, life: 0.6, size: 2 + Math.random() * 3, colour: colour || '#cbd5e1' });
   if (state.spray.length > 320) state.spray.splice(0, state.spray.length - 320);
 }
 

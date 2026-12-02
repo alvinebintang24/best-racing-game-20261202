@@ -151,24 +151,63 @@ function drawTrack(ctx, track) {
   ctx.shadowBlur = 0;
 }
 
-function drawCar(ctx, car) {
+function drawCar(ctx, car, time) {
   ctx.save();
   ctx.translate(car.x, car.y);
   ctx.rotate(car.angle + (car.spin || 0));
+  // Boost signature, drawn first so the car body stays on top of it:
+  // a pulsing cyan storm-flash halo around the car, and a bright wake
+  // ribbon trailing behind it along the road.
+  if (car.boosting) {
+    const flash = 0.34 + 0.12 * Math.sin(time * 16);
+    const halo = ctx.createRadialGradient(0, 0, 8, 0, 0, 100);
+    halo.addColorStop(0, `rgba(34, 211, 238, ${flash})`);
+    halo.addColorStop(0.55, `rgba(34, 211, 238, ${flash * 0.5})`);
+    halo.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = halo;
+    ctx.beginPath();
+    ctx.arc(0, 0, 100, 0, Math.PI * 2);
+    ctx.fill();
+    // Wake ribbon: wide and bright at the car, tapering to a point
+    // far behind it, glowing cyan over the road.
+    ctx.save();
+    ctx.shadowBlur = 18;
+    ctx.shadowColor = '#22d3ee';
+    const wake = ctx.createLinearGradient(-16, 0, -170, 0);
+    wake.addColorStop(0, 'rgba(165, 243, 252, 0.95)');
+    wake.addColorStop(0.5, 'rgba(34, 211, 238, 0.55)');
+    wake.addColorStop(1, 'rgba(34, 211, 238, 0)');
+    ctx.fillStyle = wake;
+    ctx.beginPath();
+    ctx.moveTo(-14, -16);
+    ctx.lineTo(-170, -2);
+    ctx.lineTo(-170, 2);
+    ctx.lineTo(-14, 16);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+  }
   // Ground shadow.
   ctx.fillStyle = 'rgba(0, 0, 0, 0.45)';
   ctx.beginPath();
   ctx.ellipse(2, 4, 20, 12, 0, 0, Math.PI * 2);
   ctx.fill();
-  // Boost flame behind the car.
+  // Boost flame behind the car, cyan to match the wake.
   if (car.boosting) {
     ctx.shadowBlur = 18;
-    ctx.shadowColor = '#fb923c';
-    ctx.fillStyle = 'rgba(251, 146, 60, 0.9)';
+    ctx.shadowColor = '#22d3ee';
+    ctx.fillStyle = 'rgba(103, 232, 249, 0.95)';
     ctx.beginPath();
     ctx.moveTo(-18, -5);
     ctx.lineTo(-30 - Math.random() * 10, 0);
     ctx.lineTo(-18, 5);
+    ctx.closePath();
+    ctx.fill();
+    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
+    ctx.beginPath();
+    ctx.moveTo(-18, -3);
+    ctx.lineTo(-26 - Math.random() * 6, 0);
+    ctx.lineTo(-18, 3);
     ctx.closePath();
     ctx.fill();
     ctx.shadowBlur = 0;
@@ -245,7 +284,7 @@ function drawRain(ctx, state) {
 function drawSpray(ctx, state) {
   for (const p of state.spray) {
     ctx.globalAlpha = Math.max(0, p.life / 0.6) * 0.5;
-    ctx.fillStyle = '#cbd5e1';
+    ctx.fillStyle = p.colour || '#cbd5e1';
     ctx.beginPath();
     ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
     ctx.fill();
@@ -494,8 +533,8 @@ export function render(ctx, state) {
   drawTrack(ctx, state.track);
   drawSpray(ctx, state);
   // Rivals first, player last so the orange car is always on top.
-  for (const car of state.cars) if (!car.isPlayer) drawCar(ctx, car);
-  drawCar(ctx, state.player);
+  for (const car of state.cars) if (!car.isPlayer) drawCar(ctx, car, state.raceTime);
+  drawCar(ctx, state.player, state.raceTime);
   drawRain(ctx, state);
   drawFloaters(ctx, state);
   if (state.mode === 'menu') {
